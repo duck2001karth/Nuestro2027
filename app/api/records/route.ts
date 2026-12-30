@@ -1,0 +1,44 @@
+import { createClient } from "@supabase/supabase-js";
+import { NextResponse } from "next/server";
+import { kinds, payload, canEdit, canWrite, normalizePartnerProposal, type Entry, type Role } from "@/lib/model";
+export const dynamic = "force-dynamic";
+function json(data: unknown, status=200) { return NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}}); }
+async function auth(req: Request) {
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ const token=req.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
+ if(!url||!key||!token) return null;
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
+ const {data:{user},error}=await db.auth.getUser(token);
+ if(error||!user)return null;
+ const {data:member}=await db.from("members").select("role").eq("id",user.id).maybeSingle();
+ return member ? {db,user,role:member.role as Role} : null;
+}
+export async function GET(req: Request){
+ const ctx=await auth(req); if(!ctx)return json({error:"Acceso privado no autorizado."},401);
+ const {data,error}=await ctx.db.from("entries").select("*").order("created_at",{ascending:false});
+ return error?json({error:"No se pudieron cargar los datos."},400):json({entries:data,role:ctx.role,user:ctx.user.id});
+}
+export async function POST(req: Request){
+ const ctx=await auth(req); if(!ctx)return json({error:"Acceso privado no autorizado."},401);
+ let item:Entry;
+ try {item=await req.json();}catch{return json({error:"Datos inválidos."},400);}
+ if(!item||typeof item.title!=="string"||!item.title.trim()||item.title.length>120||!kinds.includes(item.kind)||typeof item.body!=="string"||item.body.length>5000||typeof item.id!=="string"||!["full","date","clue"].includes(item.mode))return json({error:"Revisa los campos."},400);
+ if(!canWrite(item.kind,ctx.role))return json({error:"No tienes permiso para crear este registro."},403);
+ if(item.kind==="proposal" && (!item.event_date || !item.place?.trim() || (item.review_note||"").length>2000))return json({error:"Completa la fecha y el lugar de la propuesta."},400);
+ const {data:existing,error:lookupError}=await ctx.db.from("entries").select("*").eq("id",item.id).maybeSingle();
+ if(lookupError)return json({error:"No se pudo verificar el registro."},400);
+ if(existing && (!canEdit(existing as Entry,ctx.role,ctx.user.id)||existing.kind!==item.kind))return json({error:"No tienes permiso para modificar este registro."},403);
+ if(item.kind==="proposal"&&ctx.role==="partner") item=normalizePartnerProposal(item);
+ if(item.kind==="proposal"&&ctx.role==="admin"&&!existing)return json({error:"Crea una cita desde el módulo Citas."},400);
+ const values=payload(item);
+ // Los campos de propietario y creación siempre son controlados por la base de datos.
+
+ const result= existing ? await ctx.db.from("entries").update(values).eq("id",item.id).select().single() : await ctx.db.from("entries").insert({...values,owner:ctx.user.id}).select().single();
+ return result.error?json({error:"No se pudo guardar. Verifica permisos y datos."},400):json(result.data);
+}
+export async function DELETE(req:Request){
+ const ctx=await auth(req); if(!ctx)return json({error:"Acceso privado no autorizado."},401);
+ const id=new URL(req.url).searchParams.get("id"); if(!id)return json({error:"ID requerido."},400);
+ const {data,error}=await ctx.db.from("entries").delete().eq("id",id).select("id");
+ return error||!data?.length?json({error:"No se pudo eliminar."},400):json({ok:true});
+}
