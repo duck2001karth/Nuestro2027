@@ -1,5 +1,16 @@
-# Nuestro 2027 · V1.3
+# Nuestro 2027 · V1.4
 Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y TypeScript. Todo está en una sola carpeta: app, app/api, components, public, styles, lib, supabase y tests. No necesitas NestJS ni un segundo servidor. Usamos Supabase directamente mediante su SDK y RLS; Prisma no es necesario para esta versión.
+
+## V1.4 — Fotos y ubicaciones de nuestras citas
+
+### Actualización de V1.3 (Vercel + Supabase, sin perder datos)
+1. En Supabase, abre SQL Editor y ejecuta **supabase/upgrade-v1.4.sql** antes de publicar el código nuevo. Añade tres columnas con valores por defecto y amplía el acceso a fotos adicionales desde registros visibles. No elimina registros, usuarios ni imágenes. Si partes de V1.0 aplica primero upgrade-v1.1.sql.
+2. Extrae el ZIP, reemplaza los archivos del repositorio manteniendo .git y .env.local si existe. Sube los cambios a GitHub; Vercel desplegará la actualización. Conserva las cinco variables de V1.3: no hay claves nuevas ni API de Maps.
+3. Entra con tu contraseña actual y crea o edita una cita. Escribe nombre, dirección y pega el enlace de Google Maps obtenido en Compartir > Copiar enlace. Puedes probar el enlace antes de guardar. La dirección sirve para el botón Cómo llegar (verifica el destino).
+4. Selecciona hasta cinco fotos en total. La primera será portada; puedes cambiarla, quitar fotos y añadir otras. En el detalle pulsa las flechas, las miniaturas o desliza la foto para explorar la galería. JPG, PNG, WebP hasta 5 MB cada una; en demo, 350 KB. Si tu teléfono produce HEIC, convierte la foto a JPG antes. Las imágenes se suben directamente al bucket privado existente de Supabase, no a Vercel.
+5. Tanto tú como ella podrán abrir la ubicación desde las tarjetas o detalles de citas, propuestas, deseos y recuerdos; también se puede adjuntar un mapa al sugerir otro lugar en una respuesta. En el celular, los enlaces HTTPS de Google Maps abren la aplicación si el sistema y el navegador lo permiten; si no, se abre Maps en la web. Desde el detalle, Cómo llegar usa la dirección registrada (o el lugar si no se pegó enlace). Si solo hay enlace exacto, se abre ese pin y se puede iniciar la ruta dentro de Maps. No descarga fotos automáticamente de Google Maps.
+6. Las fotos existentes siguen como portada. Los modos pista/solo fecha eliminan dirección, enlace y fotos del registro igual que en V1.3. Las citas con fecha futura de revelación siguen protegidas por RLS. Al quitar una foto o cancelar la edición, el archivo puede permanecer en Storage: las imágenes no referenciadas se pueden limpiar manualmente.
+7. Para proyectos NUEVOS ejecuta setup.sql completo (incluye todas las migraciones). No ejecutes setup.sql completo sobre una base existente: usa la migración correspondiente.
 
 ## V1.3 — Acceso simplificado (una sola URL y contraseña)
 Ambos abren la misma dirección y escriben únicamente su contraseña. No hay enlaces especiales ni selector de perfiles. El servidor verifica las dos cuentas de Supabase Auth con clientes independientes y permite el acceso únicamente si **una sola** coincide; después comprueba el rol real en members. No se almacenan las contraseñas en el código ni en variables de entorno.
@@ -30,7 +41,7 @@ npm run dev
 6. Abre http://localhost:3000. Coloca la contraseña de tu cuenta. Cierra sesión y prueba la de ella, o usa una ventana de incógnito.
 7. Para publicar en Vercel, configura las mismas cinco variables y vuelve a desplegar. Ambos abrirán la misma URL de producción.
 
-No necesitas correr SQL adicional si ya ejecutaste el setup.sql de V1.1 (o upgrade-v1.1.sql). Si es un proyecto completamente nuevo, ejecuta setup.sql.
+Para V1.3 no se requería SQL adicional tras V1.1. Para actualizar a V1.4 aplica upgrade-v1.4.sql como se indica arriba.
 
 ### Protección contra intentos repetidos
 El endpoint de acceso verifica ambos usuarios en paralelo, rechaza contraseñas ambiguas y limita a ocho solicitudes por intervalo de cinco minutos y dirección IP por instancia del servidor. En localhost la ventana es compartida por esa instancia. Se devuelve HTTP 429 y una espera visible en el formulario. La limitación local no es distribuida ni persistente entre reinicios/instancias de Vercel; Supabase conserva sus propios límites de Auth. Para añadir protección global en producción, configura también rate limiting en el firewall/WAF de Vercel si lo tienes disponible. No cambies la protección RLS ni uses una clave service_role.
@@ -40,7 +51,7 @@ Con `NEXT_PUBLIC_DEMO_MODE=true` y sin URL/clave de Supabase, abre la misma dire
 
 ## Actualizar desde V1.0 (sin perder datos)
 1. Detén el servidor. Extrae el nuevo ZIP en una carpeta aparte y copia o reemplaza el código del proyecto anterior, conservando tu `.env.local`, tu repositorio `.git` y datos de Supabase. No borres el localStorage del navegador si quieres conservar la demo.
-2. Si ya usas Supabase real, ejecuta **solo** `supabase/upgrade-v1.1.sql` en SQL Editor de la base de Nuestro 2027 antes de iniciar el nuevo código. El script añade un campo, amplía los tipos y ajusta permisos; no elimina registros ni tablas. Si todavía no configuraste Supabase, ejecuta `supabase/setup.sql` cuando lo conectes.
+2. Si ya usas Supabase real, ejecuta **solo** `supabase/upgrade-v1.1.sql` en SQL Editor de la base de Nuestro 2027 antes de iniciar el nuevo código. El script añade un campo, amplía los tipos y ajusta permisos; no elimina registros ni tablas. A continuación, ejecuta upgrade-v1.4.sql. Si todavía no configuraste Supabase, ejecuta `supabase/setup.sql` cuando lo conectes.
 3. Ejecuta `npm install` y `npm run dev`.
 
 ## Novedades V1.1
@@ -147,3 +158,9 @@ No incluye envío externo WhatsApp/email/push, pagos ni reservas automáticas co
 - Chromium: acceso directo desde la raíz en modo demo, ambas contraseñas, mostrar/ocultar, error, tema oscuro, móvil de 390 px y persistencia de sesión.
 - Integración con Supabase Auth simulado: acceso realista con ambos roles desde la misma URL, rechazo de clave incorrecta y ambigua, cierre de sesión, persistencia, límite HTTP 429 tras ocho intentos y contador visible. Los correos ficticios de la prueba no aparecieron en el JavaScript público.
 - Pendiente: conexión con tus cuentas reales de Supabase y despliegue en Vercel.
+
+## Validación V1.4
+- 19 pruebas de modelo y acceso aprobadas; typecheck y compilación de producción aprobados.
+- Chromium móvil simulado (390 px): crear cita con dos fotografías, cambiar portada, abrir galería, avanzar fotos, verificar enlaces de Maps y ruta, cerrar galería, cambiar a tema oscuro, recargar y conservar datos de demo.
+- PostgreSQL emulado localmente (PGlite): migración repetida sin perder una cita anterior ni su imagen; lectura RLS de portada y foto adicional para la pareja cuando la cita está publicada y rechazo cuando está programada. Se verificó la restricción de ubicación/fotos en modo sorpresa.
+- Pendiente: comprobar subida real de varias fotos, despliegue en tu Supabase/Vercel y apertura de Google Maps en teléfonos físicos.

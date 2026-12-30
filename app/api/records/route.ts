@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { kinds, payload, canEdit, canWrite, normalizePartnerProposal, type Entry, type Role } from "@/lib/model";
+import { kinds, payload, validMapsUrl, validPhotoFields, canEdit, canWrite, normalizePartnerProposal, type Entry, type Role } from "@/lib/model";
 export const dynamic = "force-dynamic";
 function json(data: unknown, status=200) { return NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}}); }
 async function auth(req: Request) {
@@ -23,6 +23,7 @@ export async function POST(req: Request){
  let item:Entry;
  try {item=await req.json();}catch{return json({error:"Datos inválidos."},400);}
  if(!item||typeof item.title!=="string"||!item.title.trim()||item.title.length>120||!kinds.includes(item.kind)||typeof item.body!=="string"||item.body.length>5000||typeof item.id!=="string"||!["full","date","clue"].includes(item.mode))return json({error:"Revisa los campos."},400);
+ if((item.address!==undefined&&(typeof item.address!=="string"||item.address.length>500))||(item.map_url!==undefined&&(typeof item.map_url!=="string"||!validMapsUrl(item.map_url)))||!validPhotoFields(item))return json({error:"Revisa la dirección, el enlace de Google Maps y las fotografías (máximo cinco)."},400);
  if(!canWrite(item.kind,ctx.role))return json({error:"No tienes permiso para crear este registro."},403);
  if(item.kind==="proposal" && (!item.event_date || !item.place?.trim() || (item.review_note||"").length>2000))return json({error:"Completa la fecha y el lugar de la propuesta."},400);
  const {data:existing,error:lookupError}=await ctx.db.from("entries").select("*").eq("id",item.id).maybeSingle();
@@ -34,7 +35,7 @@ export async function POST(req: Request){
  // Los campos de propietario y creación siempre son controlados por la base de datos.
 
  const result= existing ? await ctx.db.from("entries").update(values).eq("id",item.id).select().single() : await ctx.db.from("entries").insert({...values,owner:ctx.user.id}).select().single();
- return result.error?json({error:"No se pudo guardar. Verifica permisos y datos."},400):json(result.data);
+ return result.error?json({error:result.error.code==="PGRST204"?"Falta actualizar la base de datos. Ejecuta upgrade-v1.4.sql en Supabase.":"No se pudo guardar. Verifica permisos y datos."},400):json(result.data);
 }
 export async function DELETE(req:Request){
  const ctx=await auth(req); if(!ctx)return json({error:"Acceso privado no autorizado."},401);
