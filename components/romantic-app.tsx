@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Heart, CalendarHeart, Gift, Images, Mail, MapPin, Sparkles, Home, Menu, X, Plus, LockKeyhole, Clock3, ChevronRight, Check, LogOut, Settings, MessageCircle, Wallet, BookOpen, Bell, Pencil, Trash2, CalendarDays, ArrowLeft, Camera, Sun, Moon, Monitor, PanelLeftClose, PanelLeftOpen, Search, Send, Inbox, ChevronDown, Compass } from "lucide-react";
 import { blank, canRead, canWrite, canEdit, isPlan, isConfirmedPlan, proposalStatuses, normalizePartnerProposal, dateLabel, fromLocalInput, localInput, labels, months, monthInBolivia, payload, type Entry, type Kind, type Role } from "@/lib/model";
 import { seed } from "@/lib/demo";
+import AccessScreen from "@/components/access-screen";
+import { ACCESS_STORAGE, ACCESS_PENDING, DEMO_PASSWORD, isAccessCode, readAccessHash } from "@/lib/access";
 import { configured, demoEnabled, supabase } from "@/lib/supabase";
 
 const sections = [
@@ -36,13 +38,23 @@ export default function RomanticApp() {
  const [token,setToken]=useState("");
  const [ready,setReady]=useState(false);
  const [authorized,setAuthorized]=useState(false);
- const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
+ const [password,setPassword]=useState("");
+ const [accessCode,setAccessCodeState]=useState("");
+ const accessRef=useRef("");
+ function setAccessCode(code:string){accessRef.current=code;setAccessCodeState(code);}
+ const [forceLogin,setForceLogin]=useState(false);
+ const [demoAccess,setDemoAccess]=useState(false);
+ const lockedRef=useRef(false);
+ const tokenRef=useRef("");
+ function clearView(){setToken("");tokenRef.current="";setEntries([]);setAuthorized(false);setSigned({});setActive(null);setEditor(null);}
+ function setSessionToken(value:string){tokenRef.current=value;setToken(value);}
+
  const [section,setSection]=useState("home"); const [menu,setMenu]=useState(false);
  const [theme,setTheme]=useState<Theme|null>(null); const [dark,setDark]=useState(false);
  const [collapsed,setCollapsed]=useState(false); const [search,setSearch]=useState(""); const [filter,setFilter]=useState("all");
  useEffect(()=>{
   try{const saved=localStorage.getItem("nuestro2027-theme");setTheme(saved==="light"||saved==="dark"||saved==="system"?saved:"system");setCollapsed(localStorage.getItem("nuestro2027-sidebar")==="collapsed");}catch{setTheme("system");}
-  const sync=()=>{const id=location.hash.slice(1);setSection(sectionIds.has(id)?id:"home");setMenu(false);setActive(null);setEditor(null);setMonth(null);setSearch("");setFilter("all");};
+  const sync=()=>{if(location.hash.startsWith("#acceso="))return;const id=location.hash.slice(1);setSection(sectionIds.has(id)?id:"home");setMenu(false);setActive(null);setEditor(null);setMonth(null);setSearch("");setFilter("all");};
   sync();window.addEventListener("hashchange",sync);window.addEventListener("popstate",sync);return()=>{window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync);};
  },[]);
  useEffect(()=>{
@@ -65,26 +77,52 @@ export default function RomanticApp() {
    const res=await fetch("/api/records",{headers:{Authorization:"Bearer "+access},cache:"no-store"});
    const data=await res.json();
    if(!res.ok)throw Error(data.error||"No se pudo conectar.");
+   if(lockedRef.current||tokenRef.current!==access)return;
    setEntries(data.entries);setRole(data.role);setUid(data.user);setAuthorized(true);
  }
  useEffect(()=>{
   setNow(Date.now());const timer=setInterval(()=>setNow(Date.now()),1000);
-  if(demoEnabled){try {const saved=localStorage.getItem("nuestro2027-v1");setEntries(saved?JSON.parse(saved):seed());const demoRole=localStorage.getItem("nuestro2027-demo-role");if(demoRole==="partner"||demoRole==="admin"){setRole(demoRole);setUid("demo-"+demoRole);}}catch{setEntries(seed());}setReady(true);return()=>clearInterval(timer);}
-  if(!supabase){setReady(true);return()=>clearInterval(timer);}
+  function captureLink(initial=false){
+   const incoming=readAccessHash(location.hash,demoEnabled);
+   if(demoEnabled){
+    if(incoming.present){setAccessCode(incoming.code);setDemoAccess(true);setPassword("");setError("");history.replaceState(null,"",location.pathname+location.search);}
+    return;
+   }
+   let saved="",pending="";
+   try{saved=localStorage.getItem(ACCESS_STORAGE)||"";pending=sessionStorage.getItem(ACCESS_PENDING)||"";}catch{}
+   if(incoming.present){
+    history.replaceState(null,"",location.pathname+location.search);
+    setAccessCode(incoming.code);setPassword("");setError("");
+    if(!incoming.code||incoming.code!==saved){
+     lockedRef.current=true;setForceLogin(true);clearView();
+     try{sessionStorage.setItem(ACCESS_PENDING,incoming.code||"!");}catch{}
+     if(supabase){setBusy(true);void supabase.auth.signOut({scope:"local"}).catch(()=>{}).finally(()=>setBusy(false));}
+    }
+   }else if(initial){
+    setAccessCode(isAccessCode(pending)?pending:isAccessCode(saved)&&!pending?saved:"");
+    if(pending){lockedRef.current=true;setForceLogin(true);}
+   }
+  }
+  captureLink(true);
+  const onHash=()=>captureLink();window.addEventListener("hashchange",onHash);window.addEventListener("popstate",onHash);
+  const cleanup=()=>{clearInterval(timer);window.removeEventListener("hashchange",onHash);window.removeEventListener("popstate",onHash);};
+  if(demoEnabled){try {const saved=localStorage.getItem("nuestro2027-v1");setEntries(saved?JSON.parse(saved):seed());const demoRole=localStorage.getItem("nuestro2027-demo-role");if(demoRole==="partner"||demoRole==="admin"){setRole(demoRole);setUid("demo-"+demoRole);}}catch{setEntries(seed());}setReady(true);return cleanup;}
+  if(!supabase){setReady(true);return cleanup;}
   const client=supabase;
   const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
-    setToken(session?.access_token||"");
-    if(!session){setEntries([]);setAuthorized(false);setSigned({});setReady(true);}
+    if(lockedRef.current)return;
+    setSessionToken(session?.access_token||"");
+    if(!session){clearView();setReady(true);}
   });
-  client.auth.getSession().then(({data})=>{setToken(data.session?.access_token||"");setReady(true);});
-  return()=>{subscription.unsubscribe();clearInterval(timer);};
+  client.auth.getSession().then(({data})=>{if(!lockedRef.current)setSessionToken(data.session?.access_token||"");setReady(true);}).catch(()=>setReady(true));
+  return()=>{subscription.unsubscribe();cleanup();};
  },[]);
  useEffect(()=>{
-  if(!token||demoEnabled)return;
-  let mounted=true; const refresh=()=>load(token).catch(e=>{if(mounted)setError(e.message);}).finally(()=>{if(mounted)setReady(true);});
+  if(!token||demoEnabled||forceLogin)return;
+  let mounted=true; const refresh=()=>load(token).catch(e=>{if(mounted&&!lockedRef.current&&tokenRef.current===token)setError(e.message);}).finally(()=>{if(mounted)setReady(true);});
   refresh();const timer=setInterval(refresh,30000);
   return()=>{mounted=false;clearInterval(timer);};
- },[token]);
+ },[token,forceLogin]);
  useEffect(()=>{
   if(!supabase||!token)return;
   const client=supabase;
@@ -114,8 +152,43 @@ export default function RomanticApp() {
  function editEntry(e:Entry){setError("");setEditor({entry:e.kind==="proposal"&&role==="partner"?normalizePartnerProposal(e):e,review:e.kind==="proposal"&&role==="admin",response:e.kind==="response"});}
 
  function change(patch:Partial<Entry>){setEditor(old=>old?{...old,entry:{...old.entry,...patch}}:null);}
- async function login(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setError("");try{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;setPassword("");}catch(e){setError(e instanceof Error?e.message:"No se pudo iniciar sesión.");}finally{setBusy(false);}}
- async function logout(){if(supabase)await supabase.auth.signOut();setToken("");setEntries([]);setAuthorized(false);setSigned({});setError("");setActive(null);setEditor(null);}
+ function previewAccess(){setAccessCode(role==="partner"?"demo-ella":"demo-tu");setDemoAccess(true);setPassword("");setError("");}
+ function closePreview(){setDemoAccess(false);setPassword("");setError("");}
+ async function login(e:FormEvent){
+  e.preventDefault();if(busy||!accessCode)return;setBusy(true);setError("");
+  try{
+   if(demoEnabled){
+    if(password!==DEMO_PASSWORD)throw Error("Esa contraseña no es la de la demostración.");
+    const selected=accessCode==="demo-ella"?"partner":"admin";
+    setRole(selected);setUid("demo-"+selected);try{localStorage.setItem("nuestro2027-demo-role",selected);}catch{}
+    closePreview();setSection("home");return;
+   }
+   if(!supabase)return;
+   const attempt=accessCode;
+   const res=await fetch("/api/access",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:accessCode,password}),cache:"no-store"});
+   const data=await res.json();
+   if(!res.ok)throw Error(data.error||"No se pudo iniciar sesión.");
+   if(accessRef.current!==attempt)return;
+   const {data:sessionData,error:sessionError}=await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+   if(sessionError||!sessionData.session)throw Error("No se pudo establecer la sesión. Vuelve a intentarlo.");
+   if(accessRef.current!==attempt){await supabase.auth.signOut({scope:"local"});return;}
+   try{localStorage.setItem(ACCESS_STORAGE,accessCode);sessionStorage.removeItem(ACCESS_PENDING);}catch{}
+   setEntries([]);setAuthorized(false);setSigned({});lockedRef.current=false;setForceLogin(false);
+   setSessionToken(sessionData.session.access_token);setSection("home");setPassword("");
+   history.replaceState(null,"",location.pathname+location.search+"#home");
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo iniciar sesión.");}finally{setBusy(false);}
+ }
+ function forgetAccess(){
+  try{localStorage.removeItem(ACCESS_STORAGE);sessionStorage.setItem(ACCESS_PENDING,"!");}catch{}
+  setAccessCode("");setPassword("");setError("");lockedRef.current=true;setForceLogin(true);clearView();
+  if(supabase)void supabase.auth.signOut({scope:"local"}).catch(()=>{});
+ }
+
+ async function logout(){
+  lockedRef.current=true;setForceLogin(true);clearView();setError("");setPassword("");
+  try{sessionStorage.setItem(ACCESS_PENDING,accessCode||"!");}catch{}
+  setBusy(true);try{if(supabase)await supabase.auth.signOut({scope:"local"});}catch{}finally{setBusy(false);}
+ }
  async function save(e:FormEvent){e.preventDefault();if(!editor)return;let entry=editor.entry;setBusy(true);setError("");
   try{
    if(!entry.title.trim())throw Error("Escribe un título.");
@@ -189,17 +262,17 @@ export default function RomanticApp() {
  }
  if(!ready)return <main className="welcome"><Heart className="pulse"/><h1>Un momento para nosotros…</h1></main>;
  if(!demoEnabled&&!configured)return <main className="welcome"><Heart/><h1>Nuestro 2027</h1><p>Configura Supabase o activa el modo de demostración local según el README.</p></main>;
- if(!demoEnabled&&!token)return <main className="login"><div className="login-theme">{themeButton}</div><div className="login-card"><div className="brandmark"><Heart fill="currentColor"/></div><span className="eyebrow">Nuestro pequeño universo</span><h1>Nuestro 2027</h1><p>Un lugar solo para nosotros.</p><form onSubmit={login}><label>Correo electrónico<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Contraseña<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label>{error&&<p role="alert" className="error">{error}</p>}<button className="primary wide" disabled={busy}>{busy?"Entrando…":"Entrar a nuestro espacio"} <Heart size={17}/></button></form></div></main>;
+ if((demoEnabled&&demoAccess)||(!demoEnabled&&(!token||forceLogin)))return <AccessScreen code={accessCode} password={password} onPassword={value=>{setPassword(value);if(error)setError("");}} onSubmit={login} busy={busy} error={error} themeButton={themeButton} demo={demoEnabled} onBack={closePreview} onForget={forgetAccess}/>;
  if(!demoEnabled&&!authorized)return <main className="welcome"><LockKeyhole/><h1>Acceso privado</h1><p>{error||"Verificando que perteneces a nuestro espacio…"}</p><button className="secondary" onClick={logout}>Volver al inicio de sesión</button></main>;
  return <div className={"app-shell"+(collapsed?" sidebar-collapsed":"")}>
   <header><div className="header-left"><button className="icon-button desktop-toggle" onClick={toggleSidebar} aria-label={collapsed?"Expandir navegación":"Contraer navegación"} title={collapsed?"Expandir menú":"Contraer menú"}>{collapsed?<PanelLeftOpen size={21}/>:<PanelLeftClose size={21}/>}</button><button className="brand" onClick={()=>move("home")}><Heart fill="currentColor" size={21}/><span>Nuestro <em>2027</em></span></button><span className="header-divider"/><span className="crumb">{sections.find(s=>s.id===currentSection)?.label}</span></div><div className="header-right">{demoEnabled&&<select aria-label="Vista de demostración" value={role} onChange={e=>{const r=e.target.value as Role;setRole(r);setUid("demo-"+r);try{localStorage.setItem("nuestro2027-demo-role",r);}catch{}setEditor(null);setNotice("");setError("");move("home");}}><option value="admin">Demo · Tú</option><option value="partner">Demo · Ella</option></select>}{themeButton}<button className="icon-button bell-button" aria-label="Notificaciones" onClick={()=>move("notifications")}><Bell size={21}/>{role==="admin"&&pending>0&&<span className="notification-dot"/>}</button><button className="icon-button menu-toggle" onClick={()=>setMenu(!menu)} aria-label={menu?"Cerrar menú":"Abrir menú"} aria-expanded={menu}>{menu?<X/>:<Menu/>}</button></div></header>
   {menu&&<button className="drawer-backdrop" aria-label="Cerrar navegación" onClick={()=>setMenu(false)}/>}
   <aside className={menu?"side open":"side"} aria-label="Navegación principal"><div className="side-intro"><div className="avatar"><Heart size={19} fill="currentColor"/></div><div className="side-profile"><strong>{role==="admin"?"Patricio":name}</strong><span>{role==="admin"?"Tu espacio privado":"Nuestro espacio"}</span></div></div>
    <div className="nav-scroll">{navigationGroups.map(group=>{const items=sections.filter(s=>group.ids.includes(s.id)&&(s.id!=="admin"||role==="admin"));return items.length?<div className="nav-group" key={group.name}><span className="nav-group-title">{group.name}</span>{group.ids.map(id=>items.find(s=>s.id===id)).filter((s):s is typeof sections[number]=>!!s).map(s=><button key={s.id} title={s.label} aria-current={currentSection===s.id?"page":undefined} className={currentSection===s.id?"nav active":"nav"} onClick={()=>move(s.id)}><s.icon size={18}/><span className="nav-label">{s.label}</span>{s.id==="proposal"&&pending>0&&role==="admin"&&<span className="nav-count">{pending}</span>}</button>)}</div>:null;})}</div>
-   <div className="side-footer"><div className="theme-picker" aria-label="Tema de color">{([["light",Sun,"Claro"],["dark",Moon,"Oscuro"],["system",Monitor,"Sistema"]] as const).map(([value,Icon,label])=><button key={value} title={label} aria-label={"Tema "+label.toLowerCase()} aria-pressed={theme===value} className={theme===value?"selected":""} onClick={()=>setTheme(value)}><Icon size={16}/></button>)}</div>{!demoEnabled&&<button className="nav" title="Cerrar sesión" onClick={logout}><LogOut size={18}/><span className="nav-label">Cerrar sesión</span></button>}<small className="version">Nuestro 2027 · V1.1</small></div>
+   <div className="side-footer"><div className="theme-picker" aria-label="Tema de color">{([["light",Sun,"Claro"],["dark",Moon,"Oscuro"],["system",Monitor,"Sistema"]] as const).map(([value,Icon,label])=><button key={value} title={label} aria-label={"Tema "+label.toLowerCase()} aria-pressed={theme===value} className={theme===value?"selected":""} onClick={()=>setTheme(value)}><Icon size={16}/></button>)}</div>{!demoEnabled&&<button className="nav" title="Cerrar sesión" onClick={logout}><LogOut size={18}/><span className="nav-label">Cerrar sesión</span></button>}<small className="version">Nuestro 2027 · V1.2</small></div>
   </aside>
   <main className="main">
-   {demoEnabled&&<div className="demo-note">Vista de demostración local · los cambios se guardan solo en este navegador.</div>}
+   {demoEnabled&&<div className="demo-note">Vista de demostración local · los cambios se guardan solo en este navegador. <button className="demo-access-link" onClick={previewAccess}><LockKeyhole size={14}/> Probar acceso romántico</button></div>}
    {error&&!editor&&<div className="error" role="alert">{error}<button aria-label="Cerrar error" onClick={()=>setError("")}><X size={16}/></button></div>}
    {notice&&<div className="toast" role="status"><Check size={16}/>{notice}<button aria-label="Cerrar aviso" onClick={()=>setNotice("")}><X size={16}/></button></div>}
    {currentSection==="home"&&<>

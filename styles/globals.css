@@ -84,3 +84,31 @@ header{height:64px;padding:0 24px;box-shadow:0 2px 16px #3a263406;gap:12px}
 }
 @media(max-width:360px){.header-left .brand{font-size:16px}.header-right{gap:2px}.header-right select{max-width:91px}.header-right .icon-button{min-width:30px}.hero h1{font-size:2.35rem}.section-head h1{font-size:1.65rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* V1.2 – entrada privada, con una sola contraseña */
+.romantic-access{min-height:100dvh;display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,1fr);background:var(--bg);overflow:hidden}
+.access-art{display:flex;align-items:center;justify-content:center;min-height:100dvh;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 80% 12%,#c08a9e55,transparent 62%),linear-gradient(145deg,#552b40,#843f59 62%,#5e3048);color:#fff3f1;padding:clamp(35px,6vw,90px)}
+.access-art-content{position:relative;z-index:2;width:min(100%,550px);display:grid;gap:20px}
+.access-art-content p{font-family:Georgia,serif;font-size:22px;color:#f5d4db}
+.access-art-content h1{font-size:clamp(3rem,5.3vw,5.9rem);line-height:1.06;letter-spacing:-2px}
+.access-art-content h1 em{color:#f7c9d7;font-weight:400}.access-art-content>span{color:#f7dce2;font-size:16px}
+.access-monogram{display:flex;align-items:center;justify-content:center;width:64px;height:64px;gap:3px;border:1px solid #f5dce78a;border-radius:50%;font:italic 22px Georgia,serif;box-shadow:0 0 0 8px #fff1}
+.access-orbit{position:absolute;border:1px solid #fbdbe32b;border-radius:50%;width:95%;aspect-ratio:1;right:-35%;top:-7%;z-index:-1}.access-orbit-two{width:112%;right:-38%;top:-15%}
+.access-float-heart{position:absolute;right:3%;bottom:5%;width:42%;height:auto;opacity:.19;transform:rotate(-18deg);z-index:-1}
+.access-sparkles{position:absolute;right:10%;top:17%;width:65px;height:65px;color:#f8d8d8;opacity:.45}
+.access-panel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:72px 28px 55px;background:radial-gradient(ellipse at 30% 0,var(--blush),transparent 55%),var(--bg)}
+.access-toolbar{position:absolute;left:20px;right:22px;top:20px;display:flex;justify-content:space-between;align-items:center;gap:10px}.access-toolbar-theme{margin-left:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.access-card{width:min(100%,440px);padding:clamp(26px,3vw,42px);background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:26px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;animation:access-reveal .45s ease both}
+.access-brand{display:flex;gap:9px;align-items:center;justify-content:center;color:var(--wine);font-size:22px;font-family:Georgia,serif}
+.access-icon{display:grid;place-items:center;width:62px;height:62px;background:var(--blush);border-radius:22px;color:var(--wine);margin-top:15px}
+.access-card h2{font-size:clamp(2rem,4vw,2.65rem);color:var(--ink)}.access-caption{font-size:14px;max-width:270px}
+.access-card form{width:100%;text-align:left;gap:10px;margin-top:12px}.access-card label{font-size:13px;padding-left:1px}
+.access-input{display:flex;align-items:center;gap:10px;background:var(--input);border:1px solid var(--border-input);border-radius:12px;min-height:50px;padding:3px 12px;color:var(--wine)}
+.access-input input{flex:1;min-width:0;border:0;outline:none;background:transparent;padding:10px 0;font-size:16px}.access-input input:focus-visible{outline:0}.access-input:focus-within{outline:2px solid var(--focus);outline-offset:1px}.access-eye{display:grid;place-items:center;min-height:42px;min-width:36px;color:var(--wine);border-radius:8px}.access-eye:hover{background:var(--surface-alt)}
+.access-submit{width:100%;min-height:51px;margin-top:7px;font-size:15px}.access-no-link{width:100%;padding:15px;background:var(--surface-alt);border-radius:13px;margin-top:8px;text-align:left}.access-no-link p{font-size:14px}
+.access-demo-note{font-size:12px;color:var(--muted);padding:8px 10px;background:var(--surface-alt);border-radius:9px}.access-demo-note strong{color:var(--wine)}
+.access-privacy{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:var(--muted);margin-top:7px}.access-change{color:var(--wine);font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:5px}
+.access-footer{display:flex;align-items:center;justify-content:center;gap:6px;position:absolute;bottom:21px;color:var(--muted);font-size:12px}.demo-access-link{display:inline-flex;align-items:center;gap:4px;color:var(--wine);font-weight:700;padding:3px 5px;border-radius:6px;vertical-align:middle}.demo-access-link:hover{background:var(--blush)}
+@keyframes access-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){.romantic-access{display:block;background:var(--bg);min-height:100dvh}.access-art{min-height:210px;padding:35px 25px 51px;text-align:center}.access-art-content{justify-items:center;gap:9px}.access-monogram{width:44px;height:44px;font-size:17px;box-shadow:0 0 0 5px #fff1}.access-monogram svg{width:15px}.access-art-content p{font-size:17px}.access-art-content h1{font-size:2.45rem;letter-spacing:-1px;line-height:1.1}.access-art-content h1 br{display:none}.access-art-content>span{font-size:12px}.access-float-heart{width:100px;bottom:13px;right:8px}.access-sparkles{width:38px;right:9%;top:11%}.access-panel{min-height:0;padding:0 15px 58px;display:flex;background:var(--bg)}.access-card{margin-top:-24px;z-index:3;max-width:440px;position:relative;padding:25px 24px;border-radius:22px;gap:11px}.access-toolbar{position:static;order:2;width:min(100%,440px);margin-top:14px;gap:5px}.access-toolbar-theme{border-radius:10px}.access-card h2{font-size:2.1rem}.access-icon{width:49px;height:49px;margin-top:3px;border-radius:17px}.access-brand{font-size:19px}.access-brand svg{width:20px}.access-footer{bottom:18px}.access-caption{font-size:13px}.access-card form{margin-top:8px}.access-toolbar .text-button{font-size:12px;padding:6px}.access-privacy{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.access-card{animation:none!important}}

@@ -1,5 +1,35 @@
-# Nuestro 2027 · V1.1
+# Nuestro 2027 · V1.2
 Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y TypeScript. Todo está en una sola carpeta: app, app/api, components, public, styles, lib, supabase y tests. No necesitas NestJS ni un segundo servidor. Usamos Supabase directamente mediante su SDK y RLS; Prisma no es necesario para esta versión.
+
+## V1.2 — Acceso romántico y privado
+La pantalla de entrada solicita únicamente la contraseña. Cada uno usa un enlace personal distinto que identifica su cuenta sin pedir correo ni selección de perfil. Supabase Auth continúa verificando las credenciales y el rol se comprueba en la tabla members. No se requieren tablas nuevas ni migraciones para actualizar desde V1.1.
+
+### Actualización desde V1.1
+1. Conserva tu `.env.local`, datos de Supabase y carpeta `.git`; reemplaza el código por el nuevo ZIP.
+2. Ejecuta `npm install`.
+3. Si quieres probar sin Supabase, conserva el modo demo y dentro de la app pulsa «Probar acceso romántico». La contraseña de prueba (solo demo) es 2027. También puedes abrir `http://localhost:3000/#acceso=demo-ella` o `http://localhost:3000/#acceso=demo-tu`.
+4. Si ya conectaste Supabase, agrega cuatro variables privadas a `.env.local` sin cambiar las tres anteriores. Los correos corresponden exactamente a las dos cuentas creadas en Authentication > Users y asociadas a members.
+5. Genera dos códigos diferentes, una sola vez, con `npm run access:codes`. Copia sus valores a las variables correspondientes. No ejecutes el comando cada vez que inicies; cambia los códigos solamente si deseas reemplazar los enlaces.
+
+```dotenv
+ROMANTIC_ADMIN_EMAIL=tu-correo-real
+ROMANTIC_PARTNER_EMAIL=correo-real-de-ella
+ROMANTIC_ADMIN_CODE=CODIGO_ALEATORIO_ADMIN
+ROMANTIC_PARTNER_CODE=CODIGO_ALEATORIO_PAREJA
+```
+
+**No** agregues NEXT_PUBLIC_ a estas cuatro variables. No almacenes contraseñas de usuarios en .env, GitHub ni código. Los códigos de enlace no son las contraseñas de Supabase.
+
+6. Reinicia `npm run dev`. Los enlaces locales serán:
+
+- Tú: `http://localhost:3000/#acceso=CODIGO_ALEATORIO_ADMIN`
+- Ella: `http://localhost:3000/#acceso=CODIGO_ALEATORIO_PAREJA`
+
+Reemplaza cada marcador por su código real. En Vercel usa tu dominio real HTTPS y los mismos fragmentos. Comparte únicamente el enlace que corresponde a cada persona por un medio privado. La primera vez que se abre el enlace, la aplicación lo retira de la barra de direcciones; tras iniciar sesión correctamente guarda el identificador de acceso en ese navegador para que se pueda regresar al dominio sin volver a escribirlo. No recuerda contraseñas por su cuenta; la sesión se conserva con el SDK de Supabase. Al cerrar sesión cada persona debe escribir nuevamente su contraseña. Si cambia de dispositivo o borra el almacenamiento del navegador, abre nuevamente su enlace.
+
+7. En Vercel agrega las cuatro variables privadas en Settings > Environment Variables, además de las tres públicas de conexión (siete en total), y realiza un nuevo despliegue. No publiques el enlace ni los códigos en GitHub. No se requieren service_role ni claves secretas de Supabase.
+
+La aplicación comprueba el rol real de Supabase; un enlace de administrador no otorga permisos por sí mismo. Usa contraseñas únicas y fuertes; Supabase mantiene sus límites de autenticación. Los tokens de sesión se gestionan con el SDK existente. Los correos no se solicitan ni se incluyen en la configuración pública del frontend; el SDK puede contener los datos de la propia cuenta una vez autenticada. El enlace no sustituye la contraseña y se puede revocar rotando su código (las sesiones que ya iniciaron no se cierran automáticamente).
 
 ## Actualizar desde V1.0 (sin perder datos)
 1. Detén el servidor. Extrae el nuevo ZIP en una carpeta aparte y copia o reemplaza el código del proyecto anterior, conservando tu `.env.local`, tu repositorio `.git` y datos de Supabase. No borres el localStorage del navegador si quieres conservar la demo.
@@ -56,7 +86,7 @@ NEXT_PUBLIC_DEMO_MODE=false
 
 No uses la clave service_role. No se requiere DATABASE_URL. Reinicia npm run dev después de editar variables.
 
-5. Inicia sesión con cada cuenta en un navegador diferente. El administrador crea sorpresas, cartas, regalos y preparativos; la pareja puede responder, sugerir lugares, compartir mensajes y recuerdos. Las sorpresas no publicadas o programadas para el futuro no se devuelven desde la API a la pareja. Los datos de la demo no se migran automáticamente. Crea nuevas experiencias reales.
+5. Configura las cuatro variables privadas de acceso V1.2 indicadas al inicio y abre cada enlace personal en un navegador diferente. Inicia sesión con su contraseña. El administrador crea sorpresas, cartas, regalos y preparativos; la pareja puede responder, sugerir lugares, compartir mensajes y recuerdos. Las sorpresas no publicadas o programadas para el futuro no se devuelven desde la API a la pareja. Los datos de la demo no se migran automáticamente. Crea nuevas experiencias reales.
 
 ## 3. Primeras experiencias
 - Administración > Personalizar pareja: escribe el nombre cariñoso de ella, dedicatoria y fecha de inicio de la relación.
@@ -71,7 +101,7 @@ No uses la clave service_role. No se requiere DATABASE_URL. Reinicia npm run dev
 ## 4. Desplegar en Vercel
 1. Crea un repositorio GitHub privado y sube el contenido completo del proyecto. No subas .env.local, node_modules ni .next.
 2. Importa el repositorio en Vercel como Next.js. Root Directory: raíz del proyecto.
-3. Agrega las tres variables de entorno de Supabase (DEMO_MODE=false). Vercel no necesita un segundo backend.
+3. Agrega las tres variables de entorno de Supabase (DEMO_MODE=false) y las cuatro variables privadas indicadas en la sección V1.2. Vercel no necesita un segundo backend.
 4. Publica; luego verifica con ambas cuentas. La conexión debe funcionar con HTTPS.
 5. Desde el navegador móvil puedes añadir la web a la pantalla de inicio si tu navegador lo permite (manifest e iconos incluidos; no hay servicio offline ni push nativo).
 
@@ -104,3 +134,9 @@ No incluye envío externo WhatsApp/email/push, pagos ni reservas automáticas co
 - Prueba automatizada en Chromium: tema claro/oscuro, menú plegable, navegación móvil (390 px), año compacto, envío, cambios, reenvío y aceptación de propuestas; persistencia del tema y API sin sesión rechazada.
 - Se validó la migración sobre una base PostgreSQL local con esquemas auth/storage simulados, conservando una cita anterior, repitiendo la migración y comprobando las restricciones por rol.
 - Queda pendiente probar el acceso con las dos cuentas reales, las fotos y políticas en tu proyecto Supabase y en teléfonos físicos.
+
+## Validación V1.2
+- TypeScript, diez pruebas automatizadas y compilación de producción correctos.
+- Pruebas en Chromium de modo claro/oscuro, campo único, botón mostrar/ocultar contraseña, error por contraseña incorrecta, navegación por enlace y vista móvil de 390 px.
+- Integración simulada de Supabase Auth: rechazo de códigos y contraseñas incorrectos, acceso administrador y pareja, cambio de enlace sin conservar el acceso anterior, salida y persistencia del enlace. Se verificó que los valores privados ficticios de la prueba no aparecieran en los archivos JavaScript del navegador.
+- Pendiente: autenticación con las dos cuentas reales de tu proyecto y despliegue en Vercel.
