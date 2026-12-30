@@ -84,3 +84,10 @@ export function mapLinks(e:Pick<Entry,"place"|"address"|"map_url"|"kind"|"mode"|
 export function validPhotoFields(e:Entry) {
  return typeof e.image==="string" && (e.photos===undefined || (Array.isArray(e.photos)&&e.photos.length<=4&&(e.photos.length===0||!!e.image)&&e.photos.every(p=>typeof p==="string"&&/^storage:[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp)$/i.test(p))));
 }
+
+// V1.5: únicamente recuerdos compartidos y ya revelados llegan al inicio.
+// La galería completa sigue disponible en Recuerdos.
+export function memoryStoryEntries(entries:Entry[],now:number){
+ return entries.filter(e=>e.kind==="memory"&&e.shared&&(!e.reveal_at||Date.parse(e.reveal_at)<=now)&&entryPhotos(e).length>0)
+  .sort((a,b)=>Date.parse(b.event_date||b.created_at)-Date.parse(a.event_date||a.created_at));
+}

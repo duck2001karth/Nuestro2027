@@ -1,5 +1,15 @@
-# Nuestro 2027 · V1.4
+# Nuestro 2027 · V1.5
 Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y TypeScript. Todo está en una sola carpeta: app, app/api, components, public, styles, lib, supabase y tests. No necesitas NestJS ni un segundo servidor. Usamos Supabase directamente mediante su SDK y RLS; Prisma no es necesario para esta versión.
+
+## V1.5 — Nuestro día 29 y recuerdos vivos
+
+- Inicio rediseñado con una presentación de fotos vertical en el celular, una cuenta regresiva con días, horas, minutos y segundos, y un mensaje especial el día del aniversario. En escritorio el panel se adapta al ancho.
+- Cada mes se celebra el día 29 según la hora de Bolivia. En febrero no bisiesto se celebra el 28; en febrero bisiesto el 29. Durante el día de celebración aparece el mensaje de aniversario en vez de una cuenta regresiva a cero.
+- Para calcular los días y meses que llevan juntos, el administrador debe ir a **Administración > Personalizar pareja** (o Configurar fecha de inicio en Inicio) y guardar la fecha real en que empezó la relación. No se supone un año de inicio.
+- Desde Inicio > Subir recuerdo, o Recuerdos > Subir recuerdo, cualquiera de los dos puede crear un recuerdo con título, fecha opcional, descripción y hasta cinco fotos. La primera es portada y se puede cambiar. Las fotos existían desde V1.4: ahora aparecen automáticamente en Inicio después de guardar un recuerdo compartido.
+- La presentación muestra hasta 30 fotos recientes de recuerdos publicados y compartidos; avanza cada seis segundos, con flechas, pausa/reproducción y deslizamiento horizontal. El álbum completo permanece accesible. No aparecen fotos de citas privadas ni sorpresas aún sin revelar. La presentación se pausa con un diálogo abierto, otra pestaña activa o preferencias de movimiento reducido. Sin música ni dependencias externas.
+- Se aceptan JPG, PNG y WebP. Las fotos que superen el límite se intentan reducir localmente a JPG antes de subir (original máximo 30 MB; resultado máximo 5 MB, o 350 KB en demo). Las fotos pequeñas se conservan sin cambios. HEIC requiere conversión previa.
+- Si ya instalaste V1.4 y ejecutaste upgrade-v1.4.sql, **V1.5 no requiere ningún SQL nuevo ni variables nuevas**. Reemplaza los archivos conservando .git y .env.local, sube a GitHub y verifica el despliegue en Vercel. Desde V1.3 o anterior, aplica las migraciones correspondientes antes de publicar.
 
 ## V1.4 — Fotos y ubicaciones de nuestras citas
 
@@ -164,3 +174,9 @@ No incluye envío externo WhatsApp/email/push, pagos ni reservas automáticas co
 - Chromium móvil simulado (390 px): crear cita con dos fotografías, cambiar portada, abrir galería, avanzar fotos, verificar enlaces de Maps y ruta, cerrar galería, cambiar a tema oscuro, recargar y conservar datos de demo.
 - PostgreSQL emulado localmente (PGlite): migración repetida sin perder una cita anterior ni su imagen; lectura RLS de portada y foto adicional para la pareja cuando la cita está publicada y rechazo cuando está programada. Se verificó la restricción de ubicación/fotos en modo sorpresa.
 - Pendiente: comprobar subida real de varias fotos, despliegue en tu Supabase/Vercel y apertura de Google Maps en teléfonos físicos.
+
+## Validación V1.5
+- 23 pruebas automatizadas aprobadas, typecheck y compilación de producción correctos.
+- En Chromium con pantalla móvil de 390 px se probó acceso administrador, configurar fecha real, crear recuerdo con dos fotos (incluida una PNG superior al límite de demo reducida a JPG), navegación de fotos y pausa, abrir detalle, cambiar a ella, celebración el 29, acceso al álbum, modo oscuro y persistencia tras recargar.
+- Las pruebas de calendario cubren medianoche de Bolivia, febrero normal y bisiesto, cambio de año y cálculo de meses acumulados. Las pruebas de selección excluyen fotos de registros privados, futuros o de otros tipos.
+- Queda pendiente el despliegue real en tu Vercel y la subida real en tu proyecto Supabase; no se cambió el esquema de V1.4 ni la autenticación.
