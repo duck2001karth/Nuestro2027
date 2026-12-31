@@ -1,5 +1,6 @@
 "use client";
 import { newYearOfLetter } from "@/lib/newyear";
+import {useRomanticDialog} from "@/components/romantic-dialog";
 import { useState } from "react";
 import { CalendarHeart, ChevronRight, Heart, LockKeyhole, Mail, MailOpen, MoonStar, Pencil, Plus, Sparkles, X } from "lucide-react";
 import { letterCountdown, letterDateLabel, letterPreset, letterTemplates, makeLetter, type LetterSchedule, type LetterTemplate } from "@/lib/letters";
@@ -21,8 +22,8 @@ export function LetterPaper({entry}:{entry:Entry}){
  return <article className="letter-paper"><div className="letter-paper-mark"><Heart fill="currentColor" size={19}/></div><span className="eyebrow">Con todo mi amor</span><h2>{entry.title||"Carta sin título"}</h2>{entry.reveal_at&&<small>{letterDateLabel(entry.reveal_at)}</small>}<div className="letter-paper-body">{entry.body||"Escribe tus palabras aquí…"}</div><div className="letter-paper-end"><Heart size={17}/></div></article>;
 }
 export function LetterComposer({entry,now,name,onChange,onPreviewCelebration}:{entry:Entry;now:number;name:string;onChange:(p:Partial<Entry>)=>void;onPreviewCelebration?:()=>void}){
- const [preview,setPreview]=useState(false);
- function apply(template:LetterTemplate){if((entry.title.trim()||entry.body.trim())&&!window.confirm("¿Reemplazar el título, texto y programación por esta plantilla?"))return;onChange(makeLetter(template,name,now));}
+ const [preview,setPreview]=useState(false);const dialogs=useRomanticDialog();
+ async function apply(template:LetterTemplate){if((entry.title.trim()||entry.body.trim())&&!await dialogs.confirm({title:"¿Empezamos con nuevas palabras?",message:"Esta plantilla reemplazará el título, texto y programación de la carta que estás escribiendo.",tone:"warning",confirmLabel:"Usar plantilla",cancelLabel:"Conservar mi carta"}))return;onChange(makeLetter(template,name,now));}
  return <div className="letter-composer">
   <div className="letter-templates"><h3><Sparkles size={18}/> Inspírate con una plantilla</h3><div className="letter-template-grid">{letterTemplates.map(([key,label])=><button type="button" className="secondary" key={key} onClick={()=>apply(key)}>{label}</button>)}</div><small>Personaliza las palabras antes de guardar.</small></div>
   <label>Título de la carta<input maxLength={120} required value={entry.title} placeholder="Para el primer minuto del año…" onChange={e=>onChange({title:e.target.value})}/></label>

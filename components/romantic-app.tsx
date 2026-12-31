@@ -4,6 +4,7 @@ import { Heart, CalendarHeart, Gift, Images, Mail, MapPin, Sparkles, Home, Menu,
 import { blank, memoryStoryEntries, entryPhotos, photoPatch, MAX_PHOTOS, validMapsUrl, mapLinks, canRead, canWrite, canEdit, isPlan, isConfirmedPlan, proposalStatuses, normalizePartnerProposal, dateLabel, fromLocalInput, localInput, labels, months, monthInBolivia, payload, type Entry, type Kind, type Role } from "@/lib/model";
 import { seed } from "@/lib/demo";
 import { preparePhoto } from "@/lib/photo-client";
+import {useRomanticDialog} from "@/components/romantic-dialog";
 import GamesHub from "@/components/games-hub";
 import NewYearCelebration from "@/components/newyear-celebration";
 import { availableNewYearLetters, canAutoCelebrate, celebrationKey, newYearOfLetter } from "@/lib/newyear";
@@ -41,6 +42,7 @@ const sectionIds = new Set(sections.map(s=>s.id));
 
 
 export default function RomanticApp() {
+ const dialogs=useRomanticDialog();
  const [entries,setEntries]=useState<Entry[]>([]);
  const [celebration,setCelebration]=useState<{entry:Entry;preview:boolean}|null>(null);
  const seenCelebrations=useRef(new Set<string>());
@@ -86,7 +88,7 @@ export default function RomanticApp() {
  const [active,setActive]=useState<Entry|null>(null);
  const [signed,setSigned]=useState<Record<string,string>>({});
  const [loadingPhoto,setLoadingPhoto]=useState(false);
- useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector(".newyear-dialog[open]")&&!busy&&!loadingPhoto){setMenu(false);setActive(null);setEditor(null);}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[busy,loadingPhoto]);
+ useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.querySelector(".newyear-dialog[open], .romantic-alert[open]")&&!busy&&!loadingPhoto){setMenu(false);setActive(null);setEditor(null);}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[busy,loadingPhoto]);
  const draftPhotos=editor?entryPhotos(editor.entry).join("|"):"";
 
  async function load(access:string) {
@@ -194,6 +196,7 @@ export default function RomanticApp() {
   }catch(e){setError(e instanceof Error?e.message:"No se pudo iniciar sesión.");setPassword("");}finally{setBusy(false);}
  }
  async function logout(){
+  if(!await dialogs.confirm({title:"¿Nos vemos luego?",message:"Cerrarás tu sesión en este dispositivo. Tus recuerdos seguirán aquí.",confirmLabel:"Cerrar sesión",cancelLabel:"Quedarme",tone:"love"}))return;
   if(demoEnabled){previewAccess();return;}
   lockedRef.current=true;setForceLogin(true);clearView();userRef.current="";setError("");setPassword("");
   try{sessionStorage.setItem(LOGOUT_LOCK,"1");}catch{}
@@ -210,18 +213,19 @@ export default function RomanticApp() {
     if(role==="partner")entry=normalizePartnerProposal(entry);
     else if(!proposalStatuses[entry.status])throw Error("Selecciona una respuesta.");
    }
+   if(entry.kind==="letter"&&entry.shared&&!await dialogs.confirm({title:entry.reveal_at&&Date.parse(entry.reveal_at)>now?"¿Sellamos esta carta?":"¿Lista para abrir su corazón?",message:"«"+entry.title+"» "+(entry.reveal_at&&Date.parse(entry.reveal_at)>now?"se abrirá el "+dateLabel(entry.reveal_at)+".":"estará disponible para ella al guardar."),tone:"message",confirmLabel:entry.reveal_at&&Date.parse(entry.reveal_at)>now?"Programar carta":"Publicar carta",cancelLabel:"Seguir escribiendo"}))return;
    const normalized={...entry,...payload(entry),title:entry.title.trim()};
    if(demoEnabled){if(!canWrite(entry.kind,role)||entries.some(x=>x.id===entry.id&&!canEdit(x,role,uid)))throw Error("No tienes permiso.");persist([normalized,...entries.filter(x=>x.id!==entry.id)]);}
    else {const res=await fetch("/api/records",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(normalized)});const data=await res.json();if(!res.ok)throw Error(data.error);await load(token);}
-   setEditor(null);setNotice(entry.kind==="proposal"?(role==="partner"?"¡Propuesta enviada!":"Respuesta guardada."):"Guardado con cariño.");setTimeout(()=>setNotice(""),3500);
+   setEditor(null);void dialogs.inform({title:entry.kind==="proposal"&&role==="partner"?"¡Un nuevo plan juntos!":entry.kind==="letter"?(entry.shared?"Carta preparada con amor":"Carta guardada para ti"):"Guardado con cariño",message:entry.kind==="proposal"?(role==="partner"?"Tu propuesta ya está en nuestro espacio.":"Tu respuesta quedó guardada."):entry.kind==="letter"?(entry.shared&&entry.reveal_at&&Date.parse(entry.reveal_at)>now?"Tu carta espera el momento de abrirse.":entry.shared?"Tu carta ya está disponible para ella.":"El borrador sigue siendo privado."):"Los cambios se guardaron correctamente.",tone:"success",confirmLabel:"Qué bonito"});
   }catch(e){setError(e instanceof Error?e.message:"No se pudo guardar.");}finally{setBusy(false);}
  }
  async function remove(entry:Entry){
-  if(!window.confirm("¿Eliminar «"+entry.title+"»?"))return;
+  if(!await dialogs.confirm({title:"¿Dejamos ir este momento?",message:"Vas a eliminar «"+entry.title+"».",detail:"Esta acción es permanente y no puede deshacerse.",tone:"danger",confirmLabel:"Sí, eliminar",cancelLabel:"Conservar"}))return;
   setError("");try{
    if(demoEnabled) persist(entries.filter(x=>x.id!==entry.id&&x.parent_id!==entry.id));
    else{const res=await fetch("/api/records?id="+encodeURIComponent(entry.id),{method:"DELETE",headers:{Authorization:"Bearer "+token}});if(!res.ok)throw Error("No se pudo eliminar.");await load(token);}
-   setActive(null);setNotice("Registro eliminado.");
+   setActive(null);void dialogs.inform({title:"Eliminado con cuidado",message:"El registro ya no aparece en nuestro espacio.",tone:"success",confirmLabel:"Entendido"});
   }catch(e){setError(e instanceof Error?e.message:"No se pudo eliminar.");}
  }
  const visible=entries.filter(e=>canRead(e,role,now));
@@ -252,12 +256,12 @@ export default function RomanticApp() {
   setCelebration({entry:e||sample,preview:true});
  }
  useEffect(()=>{
-  if(!ready||role!=="partner"||!(demoEnabled?!demoAccess:authorized&&!forceLogin&&!!token)||!autoLetter||!pageVisible||celebration||editor||active||menu)return;
+  if(!ready||role!=="partner"||!(demoEnabled?!demoAccess:authorized&&!forceLogin&&!!token)||!autoLetter||!pageVisible||celebration||editor||active||menu||dialogs.isOpen)return;
   const key=celebrationKey(uid,autoLetter);
   if(seenCelebrations.current.has(key))return;
   try{if(localStorage.getItem(key)==="1"){seenCelebrations.current.add(key);return;}}catch{}
   rememberCelebration(autoLetter);setCelebration({entry:autoLetter,preview:false});
- },[ready,role,demoAccess,authorized,forceLogin,token,autoLetter?.id,autoLetter?.reveal_at,pageVisible,celebration,editor,active,menu,uid]);
+ },[ready,role,demoAccess,authorized,forceLogin,token,autoLetter?.id,autoLetter?.reveal_at,pageVisible,celebration,editor,active,menu,uid,dialogs.isOpen]);
 
 
  const released=visible.filter(e=>isPlan(e)&&e.shared&&(!e.reveal_at||Date.parse(e.reveal_at)<=now));
@@ -320,7 +324,7 @@ export default function RomanticApp() {
   {menu&&<button className="drawer-backdrop" aria-label="Cerrar navegación" onClick={()=>setMenu(false)}/>}
   <aside className={menu?"side open":"side"} aria-label="Navegación principal"><div className="side-intro"><div className="avatar"><Heart size={19} fill="currentColor"/></div><div className="side-profile"><strong>{role==="admin"?"Patricio":name}</strong><span>{role==="admin"?"Tu espacio privado":"Nuestro espacio"}</span></div></div>
    <div className="nav-scroll">{navigationGroups.map(group=>{const items=sections.filter(s=>group.ids.includes(s.id)&&(s.id!=="admin"||role==="admin"));return items.length?<div className="nav-group" key={group.name}><span className="nav-group-title">{group.name}</span>{group.ids.map(id=>items.find(s=>s.id===id)).filter((s):s is typeof sections[number]=>!!s).map(s=><button key={s.id} title={s.label} aria-current={currentSection===s.id?"page":undefined} className={currentSection===s.id?"nav active":"nav"} onClick={()=>move(s.id)}><s.icon size={18}/><span className="nav-label">{s.label}</span>{s.id==="proposal"&&pending>0&&role==="admin"&&<span className="nav-count">{pending}</span>}</button>)}</div>:null;})}</div>
-   <div className="side-footer"><div className="theme-picker" aria-label="Tema de color">{([["light",Sun,"Claro"],["dark",Moon,"Oscuro"],["system",Monitor,"Sistema"]] as const).map(([value,Icon,label])=><button key={value} title={label} aria-label={"Tema "+label.toLowerCase()} aria-pressed={theme===value} className={theme===value?"selected":""} onClick={()=>setTheme(value)}><Icon size={16}/></button>)}</div>{!demoEnabled&&<button className="nav" title="Cerrar sesión" onClick={logout}><LogOut size={18}/><span className="nav-label">Cerrar sesión</span></button>}<small className="version">Nuestro 2027 · V2.0</small></div>
+   <div className="side-footer"><div className="theme-picker" aria-label="Tema de color">{([["light",Sun,"Claro"],["dark",Moon,"Oscuro"],["system",Monitor,"Sistema"]] as const).map(([value,Icon,label])=><button key={value} title={label} aria-label={"Tema "+label.toLowerCase()} aria-pressed={theme===value} className={theme===value?"selected":""} onClick={()=>setTheme(value)}><Icon size={16}/></button>)}</div>{!demoEnabled&&<button className="nav" title="Cerrar sesión" onClick={logout}><LogOut size={18}/><span className="nav-label">Cerrar sesión</span></button>}<small className="version">Nuestro 2027 · V2.1</small></div>
   </aside>
   <main className="main">
    {demoEnabled&&<div className="demo-note">Vista de demostración local · los cambios se guardan solo en este navegador. <button className="demo-access-link" onClick={previewAccess}><LockKeyhole size={14}/> Probar acceso romántico</button></div>}

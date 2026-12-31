@@ -1,5 +1,13 @@
-# Nuestro 2027 · V2.0
+# Nuestro 2027 · V2.1
 Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y TypeScript. Todo está en una sola carpeta: app, app/api, components, public, styles, lib, supabase y tests. No necesitas NestJS ni un segundo servidor. Usamos Supabase directamente mediante su SDK y RLS; Prisma no es necesario para esta versión.
+
+## V2.1 — Diálogos románticos y plantillas de juegos
+
+- Diálogos nativos de confirmación con diseño romántico, iconos, mensajes claros, modo claro/oscuro, foco en la acción segura y cierre con Escape. Confirman eliminación, salida de sesión, publicación de cartas y juegos, reemplazo de plantillas, canjes, pedidos y cambios de estado. Los aciertos, intentos fallidos y errores de acciones de juegos tienen respuestas humanas; los formularios conservan sus errores en pantalla.
+- En **Juegos y vales > Plantillas** encontrarás 41 juegos: 14 acertijos, 8 trivias, 7 recuerdos, 6 ruletas y 6 cajas. Filtra por tipo, busca por título/pregunta/opciones, revisa las opciones, copia el texto o pulsa **Usar plantilla** para rellenar el formulario. No se publica nada hasta confirmar. Las preguntas personales requieren revisar sus respuestas de ejemplo.
+- En **Vales > Crear vale** hay 8 plantillas con precios simbólicos configurables. Todos los textos, puntos, intentos y fecha del reto se pueden personalizar. Las plantillas no conceden puntos ni crean registros hasta guardarlas.
+- También se incluye `docs/PLANTILLAS-JUEGOS.md` como lista para copiar y pegar sin abrir la web.
+- No requiere nuevo SQL ni cambios de variables de entorno si ya funciona V2.0. Una instalación nueva debe ejecutar `supabase/setup.sql`; desde V1.7 aplica `supabase/upgrade-v2.0.sql` (y migraciones anteriores que falten). No se alteró el esquema ni las API de la V2.0.
 
 ## V2.0 — Juegos, corazones y vales (incluye V1.8 y V1.9)
 
@@ -230,3 +238,9 @@ No incluye envío externo WhatsApp/email/push, pagos ni reservas automáticas co
 - PostgreSQL emulado localmente (PGlite): instalación completa y migración repetida, roles separados, acceso anónimo/no miembro y lectura directa de respuestas bloqueados; retos futuros ocultos; cajas secretas; intentos, canjes y devoluciones idempotentes, rechazo de saldo insuficiente y pedido directo sin puntos.
 - Chromium en móvil de 390 px: crear un reto como administrador; cambiar a ella; acertar tras un intento incorrecto; canjear; enviar solicitud libre de recarga; rechazar desde admin y devolver corazones; girar ruleta y abrir caja; recargar y confirmar saldo, modo oscuro y ausencia de desbordamiento horizontal.
 - No se ha conectado a tu proyecto real de Supabase ni desplegado en tu Vercel. Aplica la migración, conserva tus variables y valida con ambas cuentas reales.
+
+## Validación V2.1
+- 37 pruebas automatizadas aprobadas, TypeScript y compilación de producción correctos.
+- Chromium móvil de 390 px: biblioteca, búsqueda, opciones, copia al portapapeles, plantilla aplicada al formulario, confirmación y cancelación con Escape, revisión de respuesta personal, publicar juego y vale, acierto/error romántico, canje cancelado y confirmado, devolución de saldo desde administración, modo oscuro y ausencia de desbordamiento horizontal.
+- Chromium escritorio de 1440 px: carta privada, cancelación de reemplazo de plantilla, aviso de guardado, eliminación cancelada y confirmada.
+- No se modificaron los scripts SQL, rutas API ni políticas de acceso de la V2.0. Pendiente comprobar en tu propia instancia de Vercel/Supabase.
