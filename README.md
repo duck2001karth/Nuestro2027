@@ -1,5 +1,18 @@
-# Nuestro 2027 · V1.7
+# Nuestro 2027 · V2.0
 Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y TypeScript. Todo está en una sola carpeta: app, app/api, components, public, styles, lib, supabase y tests. No necesitas NestJS ni un segundo servidor. Usamos Supabase directamente mediante su SDK y RLS; Prisma no es necesario para esta versión.
+
+## V2.0 — Juegos, corazones y vales (incluye V1.8 y V1.9)
+
+- **V1.8:** trivia de pareja, acertijos y adivina el recuerdo; preguntas y respuestas configurables, puntos e intentos.
+- **V1.9:** ruleta animada de planes, cajas sorpresa con sus resultados secretos, programación de retos para el próximo aniversario o cualquier fecha (hora Bolivia).
+- **V2.0:** billetera simbólica de corazones, catálogo de vales, historial, solicitudes directas, gestión de pedidos y devolución de corazones cuando un vale no está disponible. Los corazones no tienen valor monetario ni se pueden comprar; no hay préstamos, créditos financieros, premios en dinero ni transacciones. Ella puede solicitar antojos, una recarga o ayuda sin jugar ni gastar puntos. Cualquier apoyo real se acuerda entre ustedes fuera de la web.
+- Desde **Inicio** o el menú **Juegos y vales**, tú creas los retos y vales; ella juega, gana corazones una sola vez por reto, canjea vales y envía pedidos libres. Tú puedes aceptar, marcar entregado o indicar que no está disponible, con una respuesta. La ruleta y las cajas otorgan la cantidad fija de corazones configurada, independientemente de la sorpresa. Los textos de las plantillas son ejemplos y se pueden cambiar antes de guardar.
+- Los juegos futuros quedan ocultos hasta su fecha. No hay publicación automática de retos nuevos cada mes: programa cada uno según lo que deseen. El botón de aniversario elige el próximo día 29, o último día de febrero si corresponde.
+- La cuenta administradora puede ocultar y volver a publicar juegos/vales. No se eliminan movimientos ni pedidos históricos. Una vez agotados los intentos, se puede publicar otro reto.
+- Los juegos y pedidos se sincronizan al entrar, tras cada acción, cada 20 segundos dentro del módulo o con Actualizar. No hay notificaciones push externas; consulta la pestaña Pedidos.
+- **Supabase existente V1.7:** ejecuta únicamente `supabase/upgrade-v2.0.sql` en SQL Editor. Es aditiva y repetible. Si aún no aplicaste las migraciones anteriores, ejecuta las que falten en orden. En un proyecto nuevo usa `supabase/setup.sql`.
+- Conserva las variables de entorno y las dos cuentas. No se requieren nuevas claves, ni Prisma ni tablas de Auth adicionales. El modo demo guarda ejemplos en el navegador solamente y no sincroniza con Supabase.
+- Los cinco nuevos registros tienen RLS habilitada y acceso directo revocado a anon/authenticated. El servidor llama RPCs restringidas a miembros, que validan roles y fechas, ocultan respuestas y calculan el saldo de manera transaccional. No se usa service_role en la web.
 
 ## V1.7 — Celebración animada de Año Nuevo
 
@@ -211,3 +224,9 @@ No incluye envío externo WhatsApp/email/push, pagos ni reservas automáticas co
 - Chromium móvil de 390 px (modo demostración): vista previa de muestra y de carta en edición sin publicar; sobre sin título antes de medianoche; reloj simulado 23:59:59/00:00 Bolivia; celebración automática, apertura de sobre, lectura, cierre, persistencia del aviso tras recargar, reproducción manual, movimiento reducido y Escape.
 - Chromium escritorio 1440 px: vista previa y lectura en modo oscuro, contenido desplazable, cierre y sin desbordamiento horizontal.
 - Supabase RLS y RPC no se cambiaron respecto a V1.6. Pendiente: verificar en su proyecto real de Vercel y Supabase y en celulares físicos.
+
+## Validación V2.0
+- 34 pruebas automatizadas, TypeScript y compilación de producción aprobados.
+- PostgreSQL emulado localmente (PGlite): instalación completa y migración repetida, roles separados, acceso anónimo/no miembro y lectura directa de respuestas bloqueados; retos futuros ocultos; cajas secretas; intentos, canjes y devoluciones idempotentes, rechazo de saldo insuficiente y pedido directo sin puntos.
+- Chromium en móvil de 390 px: crear un reto como administrador; cambiar a ella; acertar tras un intento incorrecto; canjear; enviar solicitud libre de recarga; rechazar desde admin y devolver corazones; girar ruleta y abrir caja; recargar y confirmar saldo, modo oscuro y ausencia de desbordamiento horizontal.
+- No se ha conectado a tu proyecto real de Supabase ni desplegado en tu Vercel. Aplica la migración, conserva tus variables y valida con ambas cuentas reales.
