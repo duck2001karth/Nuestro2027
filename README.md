@@ -1,5 +1,24 @@
-# Nuestro 2027 · V2.1
+# Nuestro 2027 · V2.2
 Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y TypeScript. Todo está en una sola carpeta: app, app/api, components, public, styles, lib, supabase y tests. No necesitas NestJS ni un segundo servidor. Usamos Supabase directamente mediante su SDK y RLS; Prisma no es necesario para esta versión.
+
+## V2.2 — Propuestas de los dos y notificaciones privadas
+
+### Actualización
+1. Si ya tienes V2.0 o V2.1, ejecuta **supabase/upgrade-v2.2.sql** en SQL Editor del mismo proyecto Supabase, antes de desplegar el nuevo código. Si partes de una versión anterior aplica las migraciones pendientes en orden. Si instalas desde cero, usa **supabase/setup.sql**.
+2. Conserva las variables de entorno, usuarios, contraseñas y datos. No se requiere nueva clave ni dependencia. La migración añade marcas de actualización, cambia permisos de propuestas y crea la tabla privada de lecturas; no borra registros ni archivos.
+3. Sube el proyecto a GitHub y vuelve a desplegar en Vercel. Confirma con las dos cuentas reales.
+
+### Propuestas mutuas
+- Ambos perfiles tienen **Propuestas > Proponer cita**, con lugar, fecha, descripción, fotos y mapas.
+- Las propuestas muestran quién las creó: Mi propuesta / De mi pareja. El autor puede editar, reenviar o eliminar su propia propuesta pendiente, con cambios sugeridos o no aceptada. La otra persona puede aceptar, sugerir cambios o no aceptar una propuesta pendiente, con mensaje opcional. Las citas confirmadas las pueden marcar realizadas o canceladas cualquiera de los dos.
+- Ni siquiera el administrador puede autoaceptar una propuesta propia ni modificar el contenido de una propuesta ajena al responder. RLS y trigger aplican estas restricciones en la base; no se depende de ocultar botones. Las citas creadas en Citas mantienen su flujo anterior.
+
+### Novedades
+- Campana con cantidad de avisos sin leer y centro con filtros de planes/citas, cartas, juegos, vales/pedidos, celebraciones y mensajes/recuerdos. Acceso directo a la sección o registro relacionado y lectura individual o de toda la lista.
+- Ella recibe propuestas, respuestas, cartas disponibles, sobres futuros (solo fecha), juegos activos al desbloquearse y vales publicados. Tú recibes propuestas, respuestas, pedidos pendientes y juegos completados. Los dos reciben saludos de Año Nuevo durante los primeros siete días de enero y el día mensual de aniversario (29 o último día de febrero si no existe).
+- Las publicaciones programadas se evalúan con la hora del servidor de Supabase. No se exponen títulos/contenidos de cartas futuras, juegos futuros, respuestas correctas, cajas ocultas ni presupuestos privados.
+- Las lecturas quedan en Supabase por cuenta, incluso si cambian de navegador. Se actualizan al entrar, cambiar de sección, recuperar foco, actuar en Juegos o cada 15 segundos mientras la web está abierta. El modo demo simula estos eventos y guarda lecturas en el navegador.
+- La bandeja muestra hasta 200 novedades actuales; los cambios de estado reemplazan los anteriores. No es un historial de auditoría inmutable; los avisos de elementos ocultos o eliminados desaparecen. No incluye notificaciones push, correo o WhatsApp cuando la página está cerrada.
 
 ## V2.1 — Diálogos románticos y plantillas de juegos
 
@@ -244,3 +263,9 @@ No incluye envío externo WhatsApp/email/push, pagos ni reservas automáticas co
 - Chromium móvil de 390 px: biblioteca, búsqueda, opciones, copia al portapapeles, plantilla aplicada al formulario, confirmación y cancelación con Escape, revisión de respuesta personal, publicar juego y vale, acierto/error romántico, canje cancelado y confirmado, devolución de saldo desde administración, modo oscuro y ausencia de desbordamiento horizontal.
 - Chromium escritorio de 1440 px: carta privada, cancelación de reemplazo de plantilla, aviso de guardado, eliminación cancelada y confirmada.
 - No se modificaron los scripts SQL, rutas API ni políticas de acceso de la V2.0. Pendiente comprobar en tu propia instancia de Vercel/Supabase.
+
+## Validación V2.2
+- 40 pruebas automatizadas aprobadas, TypeScript y compilación de producción correctos.
+- PostgreSQL emulado (PGlite): migración repetible sobre V2.1, carta anterior conservada, creación por ambos miembros, rechazo de autoaprobación y modificación de propuestas ajenas, cambios sugeridos y reenvío, aceptación y cierre; notificaciones de juegos disponibles, ocultación de juegos futuros y borradores, sobre sin contenido, lecturas persistentes y separadas, rechazo de acceso anónimo/no miembro.
+- Chromium móvil de 390 px (modo demo): propuesta de administrador y cambios de ella, propuesta de ella y aceptación del administrador, avisos dirigidos, acceso directo a acertijo desde el aviso, marcar todos y recargar, saludo de Año Nuevo con reloj simulado a medianoche de Bolivia, sin desbordamiento horizontal.
+- Pendiente aplicar y probar con las dos cuentas reales en Supabase/Vercel. No se realizó despliegue real.

@@ -12,7 +12,7 @@ test("permisos de pareja",()=>{assert.equal(canWrite("budget","partner"),false);
 test("modo sorpresa no persiste datos secretos",()=>{const e={...blank("experience"),mode:"date" as const,body:"Secreto",place:"Restaurante",image:"storage:foto"};const p=payload(e);assert.equal(p.body,"");assert.equal(p.place,"");assert.equal(p.image,"");});
 test("zona horaria Bolivia",()=>{const date=fromLocalInput("2027-01-01T00:30");assert.equal(date,"2027-01-01T04:30:00.000Z");assert.equal(localInput(date),"2027-01-01T00:30");assert.deepEqual(monthInBolivia("2027-01-01T03:00:00Z"),{year:2026,month:11});});
 
-import { canEdit, isPlan, isConfirmedPlan, normalizePartnerProposal } from "../lib/model.ts";
+import { canEdit, canReviewProposal, proposalReviewStatuses, isPlan, isConfirmedPlan, normalizePartnerProposal } from "../lib/model.ts";
 test("ella puede proponer una cita sin administrar sorpresas",()=>{
  assert.equal(canWrite("proposal","partner"),true);
  assert.equal(canWrite("experience","partner"),false);
@@ -22,7 +22,8 @@ test("ella puede proponer una cita sin administrar sorpresas",()=>{
  assert.equal(canEdit(draft,"partner","otro"),false);
  assert.equal(canEdit({...draft,status:"confirmed"},"partner","ella"),false);
  assert.equal(canEdit({...draft,status:"changes_requested"},"partner","ella"),true);
- assert.equal(canEdit({...draft,status:"confirmed"},"admin","admin"),true);
+ assert.equal(canEdit({...draft,status:"confirmed"},"admin","admin"),false);
+ assert.equal(canReviewProposal({...draft,status:"confirmed"},"admin"),true);
 });
 test("propuestas esperan respuesta y no adelantan el contador",()=>{
  const draft=blank("proposal");

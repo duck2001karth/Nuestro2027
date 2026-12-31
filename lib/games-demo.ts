@@ -37,7 +37,7 @@ export function demoAction(admin:boolean,action:GameAction,data:ActionData):Acti
  }else if(action==="review"){
   const d=s.redemptions.find(r=>r.id===data.id);const status=get("status") as Redemption["status"];
   if(!d||!((d.status==="pending"&&["approved","declined"].includes(status))||(d.status==="approved"&&["delivered","declined"].includes(status))))throw Error("Este cambio de estado no está disponible.");
-  d.status=status;d.reply=get("reply");if(status==="declined"&&d.cost)points("refund",d.id,d.title,d.cost);result={message:"Pedido actualizado."};
+  d.status=status;d.reply=get("reply");d.updated_at=timestamp();if(status==="declined"&&d.cost)points("refund",d.id,d.title,d.cost);result={message:"Pedido actualizado."};
  }
  localStorage.setItem(KEY,JSON.stringify(s));return result;
 }

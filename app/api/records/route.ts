@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { kinds, payload, validMapsUrl, validPhotoFields, canEdit, canWrite, normalizePartnerProposal, type Entry, type Role } from "@/lib/model";
+import { kinds, payload, validMapsUrl, validPhotoFields, canEdit, canWrite, normalizePartnerProposal, proposalReviewStatuses, type Entry, type Role } from "@/lib/model";
 export const dynamic = "force-dynamic";
 function json(data: unknown, status=200) { return NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}}); }
 async function auth(req: Request) {
@@ -31,13 +31,20 @@ export async function POST(req: Request){
  if(item.kind==="proposal" && (!item.event_date || !item.place?.trim() || (item.review_note||"").length>2000))return json({error:"Completa la fecha y el lugar de la propuesta."},400);
  const {data:existing,error:lookupError}=await ctx.db.from("entries").select("*").eq("id",item.id).maybeSingle();
  if(lookupError)return json({error:"No se pudo verificar el registro."},400);
- if(existing && (!canEdit(existing as Entry,ctx.role,ctx.user.id)||existing.kind!==item.kind))return json({error:"No tienes permiso para modificar este registro."},403);
- if(item.kind==="proposal"&&ctx.role==="partner") item=normalizePartnerProposal(item);
- if(item.kind==="proposal"&&ctx.role==="admin"&&!existing)return json({error:"Crea una cita desde el módulo Citas."},400);
- const values=payload(item);
+ if(existing&&existing.kind!==item.kind)return json({error:"No tienes permiso para cambiar el tipo."},403);
+ let reviewOnly=false;
+ if(item.kind==="proposal"){
+  if(existing?.updated_at&&item.updated_at&&existing.updated_at!==item.updated_at)return json({error:"La propuesta cambió. Actualiza y vuelve a abrirla."},409);
+  if(!existing||canEdit(existing as Entry,ctx.role,ctx.user.id))item=normalizePartnerProposal(item);
+  else if(proposalReviewStatuses(existing as Entry,ctx.user.id).includes(item.status)){
+   // La respuesta jamás altera la información original, aunque el cliente la envíe.
+   reviewOnly=true;item={...existing,status:item.status,review_note:item.review_note||""} as Entry;
+  }else return json({error:"No puedes responder ni editar esta propuesta en este estado."},403);
+ }else if(existing&&!canEdit(existing as Entry,ctx.role,ctx.user.id))return json({error:"No tienes permiso para modificar este registro."},403);
+ const values=reviewOnly?{status:item.status,review_note:item.review_note||""}:payload(item);
  // Los campos de propietario y creación siempre son controlados por la base de datos.
 
- const result= existing ? await ctx.db.from("entries").update(values).eq("id",item.id).select().single() : await ctx.db.from("entries").insert({...values,owner:ctx.user.id}).select().single();
+ const result= existing ? await (item.kind==="proposal"&&existing.updated_at?ctx.db.from("entries").update(values).eq("id",item.id).eq("updated_at",existing.updated_at):ctx.db.from("entries").update(values).eq("id",item.id)).select().single() : await ctx.db.from("entries").insert({...values,owner:ctx.user.id}).select().single();
  return result.error?json({error:result.error.code==="PGRST204"?"Falta actualizar la base de datos. Ejecuta upgrade-v1.4.sql en Supabase.":"No se pudo guardar. Verifica permisos y datos."},400):json(result.data);
 }
 export async function DELETE(req:Request){

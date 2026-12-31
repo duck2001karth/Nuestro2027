@@ -3,7 +3,7 @@ export type Role = "admin"|"partner";
 export type Entry = {
   id: string; kind: Kind; title: string; body: string; place: string; event_date: string|null;
   reveal_at: string|null; image: string; photos?: string[]; address?: string; map_url?: string; mode: "full"|"date"|"clue"; shared: boolean;
-  amount: number; parent_id: string|null; status: string; review_note?: string; owner: string; created_at: string;
+  amount: number; parent_id: string|null; status: string; review_note?: string; owner: string; created_at: string; updated_at?:string; updated_by?:string|null;
 };
 export const months = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 export const kinds: Kind[] = ["experience","proposal","letter","wish","memory","gift","message","budget","history","response","settings"];
@@ -17,8 +17,11 @@ export function canRead(entry: Entry, role: Role, now = Date.now()) {
 export function canWrite(kind: Kind, role: Role) { return role === "admin" || partnerKinds.includes(kind); }
 export const proposalStatuses: Record<string,string> = { pending:"Pendiente de respuesta", confirmed:"Aceptada", changes_requested:"Cambios sugeridos", declined:"No aceptada", completed:"Realizada", cancelled:"Cancelada" };
 export function canEdit(entry: Entry, role: Role, uid: string) {
-  return role==="admin" || (entry.owner===uid && canWrite(entry.kind,role) && (entry.kind!=="proposal" || ["pending","changes_requested","declined"].includes(entry.status)));
+  if(entry.kind==="proposal")return entry.owner===uid&&["pending","changes_requested","declined"].includes(entry.status);
+  return role==="admin" || (entry.owner===uid && canWrite(entry.kind,role));
 }
+export function canReviewProposal(entry:Entry,uid:string){return entry.kind==="proposal"&&(entry.status==="confirmed"||(entry.owner!==uid&&entry.status==="pending"));}
+export function proposalReviewStatuses(entry:Entry,uid:string){return canReviewProposal(entry,uid)?(entry.status==="confirmed"?["completed","cancelled"]:["confirmed","changes_requested","declined"]):[];}
 export function isPlan(entry: Entry) { return entry.kind==="experience" || entry.kind==="proposal"; }
 export function isConfirmedPlan(entry: Entry) { return entry.kind==="experience" ? !["completed","cancelled"].includes(entry.status) : entry.kind==="proposal" && entry.status==="confirmed"; }
 export function monthInBolivia(date: string) {
