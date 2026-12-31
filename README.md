@@ -1,5 +1,24 @@
-# Nuestro 2027 · V1.5
+# Nuestro 2027 · V1.7
 Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y TypeScript. Todo está en una sola carpeta: app, app/api, components, public, styles, lib, supabase y tests. No necesitas NestJS ni un segundo servidor. Usamos Supabase directamente mediante su SDK y RLS; Prisma no es necesario para esta versión.
+
+## V1.7 — Celebración animada de Año Nuevo
+
+- Cuando una carta compartida está programada exactamente para el 1 de enero a las 00:00 de Bolivia, ella verá el sobre cerrado y la cuenta regresiva hasta que Supabase la libere. Al quedar disponible, se presenta una celebración a pantalla completa: saludo, año, estrellas, confeti, corazones y fuegos de artificio estilizados mediante CSS.
+- Toca el sobre o **Abrir mi carta** para desplegarlo y leer la dedicatoria. La celebración puede cerrarse, leerse más tarde o repetirse desde Inicio y Cartas. El texto continúa en el álbum de cartas.
+- La celebración se abre automáticamente la primera vez que ella tenga la web visible y la carta disponible durante los primeros siete días de enero, si no está editando o leyendo otro diálogo. Se recuerda el aviso por usuario/carta/programación en el almacenamiento local de cada navegador; otros dispositivos pueden mostrarlo de nuevo. Después de la primera semana siempre puede abrirla manualmente.
+- **Cartas > Probar animación** permite al administrador ensayar con contenido de ejemplo, sin dejar registros. También puede probar el texto de una carta real desde el editor o con el botón de destellos de una carta programada. Solo él ve estas vistas previas; no adelantan el desbloqueo.
+- Respeta la preferencia de movimiento reducido (sin confeti/fuegos animados y apertura inmediata); no utiliza música ni servicios de terceros. Las animaciones tienen duración limitada.
+- No requiere SQL ni variables nuevas **si ya aplicaste upgrade-v1.6.sql**. La lógica de acceso permanece en Supabase. Sube los archivos nuevos a GitHub y vuelve a desplegar en Vercel. Si estás en V1.5, primero ejecuta upgrade-v1.6.sql. Para una instalación desde cero sigue setup.sql.
+- Las animaciones solo ocurren dentro de la propia web, no en una notificación externa. La apertura automática depende de que la página esté visible, tenga conexión y reciba la carta desde el servidor. No es necesario dejar encendido el equipo del administrador.
+
+## V1.6 — Cartas selladas para el primer minuto del año
+
+1. En tu Supabase existente ejecuta **supabase/upgrade-v1.6.sql** (SQL Editor). No cambia tablas ni borra datos; crea una función que devuelve únicamente ID y fecha de apertura de cartas compartidas programadas. El texto y el título se mantienen protegidos por las políticas RLS existentes. Si es un proyecto nuevo, setup.sql ya incluye la función.
+2. Sube la V1.6 a GitHub y despliega en Vercel. Conserva las cinco variables y las contraseñas. No se requiere un cron, servidor siempre encendido ni API de IA.
+3. En Cartas > Crear carta de Año Nuevo, se prepara un borrador editable y se propone la próxima medianoche de Año Nuevo (1 de enero de 2027 a las 00:00 de Bolivia para diciembre de 2026). Revisa título, texto, fecha y que Compartir con ella esté marcado. La plantilla no se guarda automáticamente: pulsa Programar carta.
+4. También puedes crear otras cartas, aplicar plantillas de aniversario, agradecimiento o sorpresa, guardar borradores privados, programar próxima medianoche, próximo 29, fecha personalizada o publicar ahora. La vista previa muestra cómo se verá el papel al abrirse.
+5. Ella verá en Inicio y Cartas un sobre cerrado con cuenta regresiva. La migración solo expone fechas e IDs de sobres compartidos futuros (hasta 100). El contenido no se entrega antes de la hora por RLS. Los borradores privados no aparecen. Al llegar la medianoche la web intenta recargar y el botón Abrir carta aparece; la sincronización normal es cada 30 s y también puede actualizar manualmente. Si la pestaña está suspendida o no hay red, se verá al regresar/conectar. No se envía una notificación externa ni se abre automáticamente el texto.
+6. El horario es America/La_Paz (UTC-4); inicio del 1 de enero equivale a 04:00 UTC. No se necesita estar conectado ni mantener la web abierta para que la carta quede disponible. Confirma con ambas cuentas reales antes de programar la sorpresa.
 
 ## V1.5 — Nuestro día 29 y recuerdos vivos
 
@@ -9,7 +28,7 @@ Una aplicación privada para crear recuerdos en pareja, con Next.js Full Stack y
 - Desde Inicio > Subir recuerdo, o Recuerdos > Subir recuerdo, cualquiera de los dos puede crear un recuerdo con título, fecha opcional, descripción y hasta cinco fotos. La primera es portada y se puede cambiar. Las fotos existían desde V1.4: ahora aparecen automáticamente en Inicio después de guardar un recuerdo compartido.
 - La presentación muestra hasta 30 fotos recientes de recuerdos publicados y compartidos; avanza cada seis segundos, con flechas, pausa/reproducción y deslizamiento horizontal. El álbum completo permanece accesible. No aparecen fotos de citas privadas ni sorpresas aún sin revelar. La presentación se pausa con un diálogo abierto, otra pestaña activa o preferencias de movimiento reducido. Sin música ni dependencias externas.
 - Se aceptan JPG, PNG y WebP. Las fotos que superen el límite se intentan reducir localmente a JPG antes de subir (original máximo 30 MB; resultado máximo 5 MB, o 350 KB en demo). Las fotos pequeñas se conservan sin cambios. HEIC requiere conversión previa.
-- Si ya instalaste V1.4 y ejecutaste upgrade-v1.4.sql, **V1.5 no requiere ningún SQL nuevo ni variables nuevas**. Reemplaza los archivos conservando .git y .env.local, sube a GitHub y verifica el despliegue en Vercel. Desde V1.3 o anterior, aplica las migraciones correspondientes antes de publicar.
+- La V1.5 no requería SQL nuevo si ya instalaste V1.4. Para V1.6, aplica upgrade-v1.6.sql. Reemplaza los archivos conservando .git y .env.local, sube a GitHub y verifica el despliegue en Vercel. Desde V1.3 o anterior, aplica las migraciones correspondientes antes de publicar.
 
 ## V1.4 — Fotos y ubicaciones de nuestras citas
 
@@ -180,3 +199,15 @@ No incluye envío externo WhatsApp/email/push, pagos ni reservas automáticas co
 - En Chromium con pantalla móvil de 390 px se probó acceso administrador, configurar fecha real, crear recuerdo con dos fotos (incluida una PNG superior al límite de demo reducida a JPG), navegación de fotos y pausa, abrir detalle, cambiar a ella, celebración el 29, acceso al álbum, modo oscuro y persistencia tras recargar.
 - Las pruebas de calendario cubren medianoche de Bolivia, febrero normal y bisiesto, cambio de año y cálculo de meses acumulados. Las pruebas de selección excluyen fotos de registros privados, futuros o de otros tipos.
 - Queda pendiente el despliegue real en tu Vercel y la subida real en tu proyecto Supabase; no se cambió el esquema de V1.4 ni la autenticación.
+
+## Validación V1.6
+- 27 pruebas automatizadas, typecheck y compilación de producción correctos.
+- Chromium móvil de 390 px en demostración: plantilla de Año Nuevo, selección de fecha y hora 00:00 Bolivia, vista previa, guardado de borrador privado, sobre sin título ni texto visible en el perfil de ella; reloj simulado a las 23:59:59 y 00:00 del 1 de enero, apertura de carta, modo claro y oscuro.
+- PGlite/PostgreSQL emulado: migración repetible, datos existentes conservados, RPC limitado a ID y fecha, borradores excluidos, acceso anónimo/no miembro rechazado, RLS protege el contenido hasta fecha y lo permite después.
+- Pendiente: desplegar en Vercel y probar con los dos usuarios reales y la hora de Supabase de tu proyecto. No incluye notificaciones push ni mensajes automáticos fuera de la web.
+
+## Validación V1.7
+- 31 pruebas automatizadas, typecheck y compilación de producción aprobados.
+- Chromium móvil de 390 px (modo demostración): vista previa de muestra y de carta en edición sin publicar; sobre sin título antes de medianoche; reloj simulado 23:59:59/00:00 Bolivia; celebración automática, apertura de sobre, lectura, cierre, persistencia del aviso tras recargar, reproducción manual, movimiento reducido y Escape.
+- Chromium escritorio 1440 px: vista previa y lectura en modo oscuro, contenido desplazable, cierre y sin desbordamiento horizontal.
+- Supabase RLS y RPC no se cambiaron respecto a V1.6. Pendiente: verificar en su proyecto real de Vercel y Supabase y en celulares físicos.

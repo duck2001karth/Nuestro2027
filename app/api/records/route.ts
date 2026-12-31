@@ -15,8 +15,10 @@ async function auth(req: Request) {
 }
 export async function GET(req: Request){
  const ctx=await auth(req); if(!ctx)return json({error:"Acceso privado no autorizado."},401);
+ // Obtener primero los sobres evita un hueco si una carta se desbloquea entre consultas.
+ const schedule=await ctx.db.rpc("our_letter_schedule");
  const {data,error}=await ctx.db.from("entries").select("*").order("created_at",{ascending:false});
- return error?json({error:"No se pudieron cargar los datos."},400):json({entries:data,role:ctx.role,user:ctx.user.id});
+ return error?json({error:"No se pudieron cargar los datos."},400):json({entries:data,role:ctx.role,user:ctx.user.id,letterSchedule:schedule.error?[]:schedule.data,letterScheduleAvailable:!schedule.error,serverNow:Date.now()});
 }
 export async function POST(req: Request){
  const ctx=await auth(req); if(!ctx)return json({error:"Acceso privado no autorizado."},401);
@@ -24,6 +26,7 @@ export async function POST(req: Request){
  try {item=await req.json();}catch{return json({error:"Datos inválidos."},400);}
  if(!item||typeof item.title!=="string"||!item.title.trim()||item.title.length>120||!kinds.includes(item.kind)||typeof item.body!=="string"||item.body.length>5000||typeof item.id!=="string"||!["full","date","clue"].includes(item.mode))return json({error:"Revisa los campos."},400);
  if((item.address!==undefined&&(typeof item.address!=="string"||item.address.length>500))||(item.map_url!==undefined&&(typeof item.map_url!=="string"||!validMapsUrl(item.map_url)))||!validPhotoFields(item))return json({error:"Revisa la dirección, el enlace de Google Maps y las fotografías (máximo cinco)."},400);
+ if(item.kind==="letter"&&!item.body.trim())return json({error:"Escribe el contenido de la carta."},400);
  if(!canWrite(item.kind,ctx.role))return json({error:"No tienes permiso para crear este registro."},403);
  if(item.kind==="proposal" && (!item.event_date || !item.place?.trim() || (item.review_note||"").length>2000))return json({error:"Completa la fecha y el lugar de la propuesta."},400);
  const {data:existing,error:lookupError}=await ctx.db.from("entries").select("*").eq("id",item.id).maybeSingle();
